@@ -196,11 +196,15 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
   <section class="logic" aria-label="產業鏈邏輯">
     <div class="logic-card">
       <h2><span class="num-badge nb1">1</span>業務人脈圈</h2>
-      <p>不同的專業類別，服務<b>同一個市場</b>。例如母嬰市場：婦產科醫師、兒童攝影、月子餐、產後瑜伽、婦幼用品店——專業不同，服務的都是懷孕媽媽和 6 歲以下幼兒的家庭。</p>
+      <p>不同的專業類別，服務<b>同一個市場</b>。例如母嬰市場（懷孕媽媽、6 歲以下幼兒）：婦產科醫師、早教中心、游泳中心、兒童珠心算、兒童攝影、月子餐、產後瑜伽恢復、身心靈心理學、親子 DIY 課程、親子畫畫課、婦幼用品店——專業不同，服務的是同一群客人。</p>
     </div>
     <div class="logic-card">
-      <h2><span class="num-badge nb2">2</span>同業也能合作</h2>
-      <p>美國有個分會同時有 <b>16 位律師</b>：分勞方、資方、大案、小案、勞基法、民事、刑事、離婚、商業官司、商標專利。分工越清楚，越能一起接更大的生意。</p>
+      <h2><span class="num-badge nb2">2</span>Power Team 潛在名單</h2>
+      <p>同一個行業裡，不同專科<b>分工合作</b>。美國有個分會有 <b>16 位律師</b>：分勞方、資方、大案、小案、勞基法、民事、刑事、離婚、商業官司、商標專利——分工不同，反而一起做更大的生意。</p>
+    </div>
+    <div class="logic-card" style="grid-column:1/-1">
+      <h2><span class="num-badge nb1">例</span>下面的示範：母嬰用品李小華</h2>
+      <p>先看她的 <b>Power Team 潛在名單</b>（同樣做母嬰用品、不同專科的夥伴），再看她的<b>業務人脈圈</b>（服務同一群媽媽和幼兒的其他行業）。輸入你自己的姓名和專業，就能跑出你的。</p>
     </div>
   </section>
 
@@ -211,7 +215,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
       <div class="fields">
         <div class="field">
           <label for="nameInput">姓名</label>
-          <input id="nameInput" type="text" value="王小明" maxlength="20" placeholder="例如：王小明">
+          <input id="nameInput" type="text" value="李小華" maxlength="20" placeholder="例如：李小華">
         </div>
         <div class="field">
           <label for="genderInput">手繪圖人物性別</label>
@@ -219,7 +223,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
         </div>
         <div class="field ac-wrap">
           <label for="catInput">專業類別</label>
-          <input id="catInput" type="text" value="牙醫診所" maxlength="40" placeholder="例如：牙醫診所、律師、室內設計" aria-autocomplete="list" aria-expanded="false">
+          <input id="catInput" type="text" value="母嬰用品" maxlength="40" placeholder="例如：牙醫診所、律師、室內設計" aria-autocomplete="list" aria-expanded="false">
           <div class="ac-list" id="acList" role="listbox"></div>
           <div class="ac-count" id="acCount">類別清單載入中…</div>
         </div>
@@ -602,7 +606,7 @@ function paintView(d){
   var sp = (d.sphere||[]).slice(0, shownSphere), pe = d.peers || [];
   var nBni = 0, nAi = 0;
   sp.concat(pe).forEach(function(n){ if(n.bni) nBni++; else nAi++; });
-  window.__chainLast.shown = shownSphere;
+  if(window.__chainLast) window.__chainLast.shown = shownSphere;
   document.getElementById("statsRow").innerHTML =
     '<div class="stat s1"><div class="n">' + sp.length + '</div><div class="t">業務人脈圈夥伴</div></div>'
     + '<div class="stat s2"><div class="n">' + pe.length + '</div><div class="t">Power Team 潛在名單</div></div>'
@@ -657,7 +661,7 @@ function renderResult(d, name, cat){
 
   paintView(d);
   resultBox.classList.add("show");
-  resultBox.scrollIntoView({behavior:"smooth", block:"start"});
+  if(!d.example) resultBox.scrollIntoView({behavior:"smooth", block:"start"});
 }
 
 function fillList(elId, items, kind){
@@ -734,8 +738,23 @@ document.getElementById("dlBtn").addEventListener("click", function(){
   }
 });
 
-/* auto-run demo default, like the demo page */
-runChain("王小明", "牙醫診所");
+/* 示範案例（12/02 教練指定：母嬰用品李小華；寫死、不叫 AI，上課每次看到的都一樣） */
+function showExample(){
+  var P = function(n,w){ return {name:n, why:w, bni:false}; };
+  var d = {ok:true, topic:"母嬰用品", example:true, title:"李小華｜母嬰用品 夥伴圖",
+    market:"懷孕媽媽與 6 歲以下幼兒家庭",
+    peers:[P("嬰兒車與汽座專賣","出門與行車安全用品"),P("嬰幼兒服飾","寶寶穿的衣服鞋襪"),P("孕婦與哺乳用品","媽媽孕期與哺乳需要"),P("嬰童家具寢具","嬰兒床與寢具"),P("玩具與教具","寶寶玩與學習"),P("婦幼保養品","媽媽與寶寶的保養")],
+    sphere:[P("婦產科醫師","媽媽最先找的人"),P("早教中心","0～6 歲啟蒙課程"),P("游泳中心","嬰幼兒游泳"),P("兒童珠心算","學齡前與小學生"),P("兒童攝影","記錄寶寶成長"),P("月子餐","產後坐月子餐點"),P("產後瑜伽恢復","媽媽身材恢復"),P("身心靈心理學","媽媽情緒與心靈"),P("親子 DIY 課程","親子一起動手做"),P("親子畫畫課","親子美術"),P("婦幼用品店","一站買齊婦幼用品"),
+      P("育嬰諮商","新手父母育兒問題"),P("托育中心","上班媽媽托育"),P("兒童牙科","幼兒口腔保健"),P("小兒推拿","寶寶調理"),P("兒童保險","幼兒保障"),P("嬰兒理髮","寶寶胎毛與理髮"),P("兒童眼科","幼兒視力"),P("親子旅遊","家庭出遊"),P("幼兒音樂","音樂啟蒙")]};
+  lastData = d;
+  renderResult(d, "李小華", "母嬰用品");
+  window.__chainLast = null;   // 示範圖是寫死的，不開放出手繪圖（避免跟畫面內容不一致）
+  if(window.__lkReset) window.__lkReset();
+  var ml = document.getElementById("marketLine");
+  ml.innerHTML = "示範案例｜服務市場：<b>" + esc(d.market) + "</b>";
+}
+showExample();
+
 })();
 </script>
 <script>
