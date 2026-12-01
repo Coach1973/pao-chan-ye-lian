@@ -137,7 +137,10 @@ button,[role="button"]{min-height:44px}
 .detail-panel .dp-close{float:right;background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted);min-height:36px;min-width:36px;line-height:1}
 
 .lists{display:grid;grid-template-columns:1fr;gap:14px;margin-top:18px}
-@media(min-width:760px){.lists{grid-template-columns:1fr 1fr}}
+.cols{display:grid;grid-template-columns:1fr;gap:2px}
+@media(min-width:640px){.cols{grid-auto-flow:column;grid-template-columns:1fr 1fr;grid-template-rows:repeat(var(--rows,5),auto);gap:2px 22px}}
+.more-btn{display:block;margin:14px auto 0;padding:11px 26px;min-height:46px;font:inherit;font-weight:900;font-size:16px;color:var(--red);background:#fff;border:2px solid var(--red);border-radius:999px;cursor:pointer}
+.more-btn:hover{background:var(--red-soft)}
 .list-card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:20px 18px}
 .list-card h3{margin:0 0 4px;font-size:20px;font-weight:900}
 .list-card h3 .cnt{color:var(--red)}
@@ -187,7 +190,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
   <header class="hero">
     <span class="hero-badge">BNI 業務人脈圈</span>
     <h1>跑<span class="accent">產業鏈</span></h1>
-    <p class="lead">輸入你的專業，立刻找出<b>服務同一群客人</b>的夥伴，還有<b>同業分工</b>的專科——專業不同，市場相同，一起做更大的生意。</p>
+    <p class="lead">輸入你的專業，立刻找出<b>服務同一群客人</b>的夥伴，還有<b>Power Team 潛在名單</b>的專科——專業不同，市場相同，一起做更大的生意。</p>
   </header>
 
   <section class="logic" aria-label="產業鏈邏輯">
@@ -274,7 +277,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
         <span><span class="dot lg-center"></span>中心：你</span>
         <span><span class="dot lg-bni"></span>BNI 真實類別（實心）</span>
         <span><span class="dot lg-ai"></span>AI 推理（虛線）</span>
-        <span><span class="dot lg-peer"></span>最內圈：同業分工</span>
+        <span><span class="dot lg-peer"></span>最內圈：Power Team 潛在名單</span>
       </div>
       <div class="chart-actions">
         <button class="dl-btn" id="dlBtn" type="button">下載成圖片（丟 LINE）</button>
@@ -297,14 +300,13 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
 
     <div class="lists">
       <div class="list-card">
-        <h3>業務人脈圈 <span class="cnt" id="sphereCnt"></span></h3>
+        <h3>Power Team 潛在名單 <span class="cnt" id="peersCnt"></span></h3>
+        <p class="sub">同一個行業裡不同專科的分工夥伴，合作起來生意更大。</p>
+        <div class="cols" id="peersList"></div>
+        <h3 style="margin-top:22px">業務人脈圈 <span class="cnt" id="sphereCnt"></span></h3>
         <p class="sub">服務同一群客人、專業不同的夥伴。點任一筆也能在圖上找到它。</p>
-        <div id="sphereList"></div>
-      </div>
-      <div class="list-card">
-        <h3>同業分工 <span class="cnt" id="peersCnt"></span></h3>
-        <p class="sub">同一行裡分工不同的專科，分工合作、生意更大。</p>
-        <div id="peersList"></div>
+        <div class="cols" id="sphereList"></div>
+        <button type="button" class="more-btn" id="moreSphere" style="display:none">再加載 10 個</button>
       </div>
     </div>
   </section>
@@ -511,7 +513,7 @@ function nodePos(cx, cy, r, i, n, phase){
 
 function buildSVG(d, centerName, centerCat){
   var S = 900, C = 450;
-  var sphere = d.sphere || [], peers = d.peers || [];
+  var sphere = (d.sphere || []).slice(0, shownSphere), peers = d.peers || [];
   var outer = sphere.slice(0, 12), second = sphere.slice(12);
   var svg = [];
   svg.push('<svg viewBox="0 0 900 900" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="產業鏈夥伴圖" font-family="\'Noto Sans TC\',sans-serif">');
@@ -522,7 +524,7 @@ function buildSVG(d, centerName, centerCat){
   if(peers.length) svg.push('<circle cx="450" cy="450" r="168" fill="none" stroke="#ecd9bd" stroke-width="1.5" stroke-dasharray="5 7"/>');
   // ring captions
   svg.push('<text x="450" y="52" text-anchor="middle" font-size="15" font-weight="700" fill="#a08a72">業務人脈圈</text>');
-  if(peers.length) svg.push('<text x="450" y="268" text-anchor="middle" font-size="13" font-weight="700" fill="#b08c5a">同業分工</text>');
+  if(peers.length) svg.push('<text x="450" y="268" text-anchor="middle" font-size="13" font-weight="700" fill="#b08c5a">Power Team 潛在名單</text>');
 
   var lines = "", nodes = "";
   function addNode(item, pos, r, kind, idx){
@@ -579,7 +581,7 @@ function selectNode(kind, idx, scrollPanel){
   });
   document.getElementById("dpName").textContent = item.name;
   var tag = document.getElementById("dpTag");
-  if(kind === "peer"){ tag.textContent = "同業分工" + (item.bni ? "・BNI 真實類別" : "・AI 推理"); tag.className = "dp-tag" + (item.bni ? " bni" : ""); }
+  if(kind === "peer"){ tag.textContent = "Power Team 潛在名單" + (item.bni ? "・BNI 真實類別" : "・AI 推理"); tag.className = "dp-tag" + (item.bni ? " bni" : ""); }
   else { tag.textContent = item.bni ? "業務人脈圈・BNI 真實類別" : "業務人脈圈・AI 推理（不在 BNI 詞庫，依市場邏輯推論）"; tag.className = "dp-tag" + (item.bni ? " bni" : ""); }
   document.getElementById("dpWhy").textContent = item.why ? ("為什麼是夥伴：" + item.why) : "";
   detailPanel.classList.add("show");
@@ -594,8 +596,36 @@ function bindNodes(){
 }
 
 var currentCenter = {name:"", cat:""};
+var shownSphere = 10;   // 12/02 教練：業務人脈圈先出 10 個，按鈕再加 10
+
+function paintView(d){
+  var sp = (d.sphere||[]).slice(0, shownSphere), pe = d.peers || [];
+  var nBni = 0, nAi = 0;
+  sp.concat(pe).forEach(function(n){ if(n.bni) nBni++; else nAi++; });
+  window.__chainLast.shown = shownSphere;
+  document.getElementById("statsRow").innerHTML =
+    '<div class="stat s1"><div class="n">' + sp.length + '</div><div class="t">業務人脈圈夥伴</div></div>'
+    + '<div class="stat s2"><div class="n">' + pe.length + '</div><div class="t">Power Team 潛在名單</div></div>'
+    + '<div class="stat"><div class="n">' + nBni + '</div><div class="t">BNI 真實類別</div></div>'
+    + '<div class="stat s3"><div class="n">' + nAi + '</div><div class="t">AI 推理夥伴</div></div>';
+  chartInner.innerHTML = buildSVG(d, currentCenter.name, currentCenter.cat);
+  bindNodes();
+  document.getElementById("sphereCnt").textContent = "（" + sp.length + " 個）";
+  document.getElementById("peersCnt").textContent = "（" + pe.length + " 個）";
+  fillList("peersList", pe, "peer");
+  fillList("sphereList", sp, "sphere");
+  var left = (d.sphere||[]).length - sp.length, mb = document.getElementById("moreSphere");
+  mb.style.display = left > 0 ? "" : "none";
+  mb.textContent = "不夠嗎？再加載 " + Math.min(10, left) + " 個業務人脈圈夥伴";
+}
+document.getElementById("moreSphere").addEventListener("click", function(){
+  if(!lastData) return;
+  shownSphere += 10;
+  paintView(lastData);
+});
 
 function renderResult(d, name, cat){
+  shownSphere = 10;
   window.__chainLast = {name: name, cat: (d.topic || cat)};
   if(window.__lkReset) window.__lkReset();
   currentCenter = {name: name, cat: (d.topic || cat)};
@@ -609,17 +639,6 @@ function renderResult(d, name, cat){
     var t = document.createElement("span"); t.className = "cached-tag"; t.textContent = "之前跑過，直接顯示";
     ml.appendChild(t);
   }
-  var c = d.counts || {};
-  var nSphere = (c.sphere != null ? c.sphere : (d.sphere||[]).length);
-  var nPeers = (c.peers != null ? c.peers : (d.peers||[]).length);
-  var nBni = (c.bni != null ? c.bni : 0);
-  var nAi = (c.ai != null ? c.ai : 0);
-  document.getElementById("statsRow").innerHTML =
-    '<div class="stat s1"><div class="n">' + nSphere + '</div><div class="t">業務人脈圈夥伴</div></div>'
-    + '<div class="stat s2"><div class="n">' + nPeers + '</div><div class="t">同業分工專科</div></div>'
-    + '<div class="stat"><div class="n">' + nBni + '</div><div class="t">BNI 真實類別</div></div>'
-    + '<div class="stat s3"><div class="n">' + nAi + '</div><div class="t">AI 推理夥伴</div></div>';
-
   // suggestions
   var sb = document.getElementById("suggestBox");
   var sBtns = document.getElementById("suggestBtns");
@@ -636,13 +655,7 @@ function renderResult(d, name, cat){
     sb.classList.toggle("show", sBtns.children.length > 0);
   } else sb.classList.remove("show");
 
-  chartInner.innerHTML = buildSVG(d, name, centerCat);
-  bindNodes();
-
-  document.getElementById("sphereCnt").textContent = "（" + nSphere + " 個）";
-  document.getElementById("peersCnt").textContent = "（" + nPeers + " 個）";
-  fillList("sphereList", d.sphere || [], "sphere");
-  fillList("peersList", d.peers || [], "peer");
+  paintView(d);
   resultBox.classList.add("show");
   resultBox.scrollIntoView({behavior:"smooth", block:"start"});
 }
@@ -650,9 +663,10 @@ function renderResult(d, name, cat){
 function fillList(elId, items, kind){
   var el = document.getElementById(elId);
   el.innerHTML = "";
+  el.style.setProperty("--rows", Math.max(1, Math.ceil(items.length/2)));
   if(!items.length){
     var p = document.createElement("p"); p.className = "empty-note";
-    p.textContent = kind === "peer" ? "這個專業目前沒有拆出同業分工，先把外圈的業務人脈圈經營好。" : "這次沒有跑出夥伴，請換個類別再試。";
+    p.textContent = kind === "peer" ? "這個專業目前沒有拆出Power Team 潛在名單，先把外圈的業務人脈圈經營好。" : "這次沒有跑出夥伴，請換個類別再試。";
     el.appendChild(p); return;
   }
   items.forEach(function(it, idx){
@@ -779,7 +793,7 @@ btn.addEventListener("click", function(){
   var l = window.__chainLast; if(!l) return;
   btn.disabled = true; note.textContent = "送出中…";
   fetch(API + "/image", {method:"POST", headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({name:l.name, q:l.cat, device:device, gender:(document.getElementById("genderInput")||{}).value||""})})
+    body: JSON.stringify({name:l.name, q:l.cat, device:device, n:(l.shown||10), gender:(document.getElementById("genderInput")||{}).value||""})})
   .then(function(r){ return r.json(); }).then(function(d){
     if(!d.ok){ note.textContent = d.error || "送不出去，請再按一次"; if(d.closed){ gateOpen = false; } setTimeout(setBtn, 4000); return; }
     localStorage.setItem(jobKey(), d.id); show(d);
