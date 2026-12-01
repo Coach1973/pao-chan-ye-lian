@@ -160,6 +160,25 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
 .node text{pointer-events:none}
 .node:focus{outline:none}
 .node:focus circle:first-child{stroke:#2b2118;stroke-width:3}
+
+/* LK888 手繪圖（2026-12-02 軍師加：講師開放時段才可用） */
+.lk-box{margin:6px 8px 10px;padding:14px 16px;border-radius:16px;background:var(--gold-bg);border:1px solid #f0dcaa;text-align:center;font-size:16px}
+.lk-btn{background:linear-gradient(135deg,#d35400,#c0392b);color:#fff;border:none;border-radius:12px;padding:10px 22px;font-size:16px;font-weight:900;cursor:pointer}
+.lk-btn[disabled]{background:#cfc4b6;color:#fff;cursor:not-allowed}
+.lk-note{margin:8px 0 0;color:var(--muted);font-size:15px}
+.lk-wait b{color:var(--red);font-size:20px}
+.lk-img{display:block;width:100%;max-width:640px;margin:10px auto 6px;border-radius:14px;box-shadow:var(--shadow)}
+.gallery{display:none;margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+.gallery.show{display:block}
+.gallery h3{margin:0 0 4px;font-size:22px}
+.gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+.gal-grid a{display:block;text-decoration:none;color:var(--ink);font-size:15px;text-align:center}
+.gal-grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:var(--bg2)}
+.host-panel{position:fixed;right:12px;bottom:12px;z-index:50;width:min(320px,calc(100% - 24px));background:#2b2118;color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:15px}
+.host-panel h4{margin:0 0 6px;font-size:16px}
+.host-panel .hp-state{font-size:18px;font-weight:900;margin:4px 0}
+.host-panel button{margin:6px 6px 0 0;border:none;border-radius:10px;padding:8px 14px;font-weight:900;cursor:pointer;font-size:15px}
+.hp-open{background:#27ae60;color:#fff}.hp-close{background:#e74c3c;color:#fff}
 </style>
 </head>
 <body>
@@ -257,6 +276,11 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
         <button class="dl-btn" id="dlBtn" type="button">下載成圖片（丟 LINE）</button>
         <button class="ghost-btn" id="topBtn" type="button">換一個專業再跑</button>
       </div>
+      <div class="lk-box" id="lkBox">
+        <button class="lk-btn" id="lkBtn" type="button" disabled>🎨 出一張手繪版夥伴圖</button>
+        <p class="lk-note" id="lkNote">手繪圖只在講師開放的課程時段提供</p>
+        <div id="lkOut"></div>
+      </div>
       <p style="text-align:center;margin:2px 8px 6px;font-size:14px;color:var(--muted)">點圖上的圓圈，就能看它為什麼是你的夥伴。</p>
     </div>
 
@@ -279,6 +303,12 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
         <div id="peersList"></div>
       </div>
     </div>
+  </section>
+
+  <section class="gallery" id="gallery" aria-label="大家的手繪夥伴圖">
+    <h3>大家的手繪夥伴圖</h3>
+    <p style="margin:0;color:var(--muted);font-size:15px">課堂上每位夥伴出的圖都在這裡，點圖可以看大圖、長按存到手機。</p>
+    <div class="gal-grid" id="galGrid"></div>
   </section>
 
   <section class="howto">
@@ -562,6 +592,8 @@ function bindNodes(){
 var currentCenter = {name:"", cat:""};
 
 function renderResult(d, name, cat){
+  window.__chainLast = {name: name, cat: (d.topic || cat)};
+  if(window.__lkReset) window.__lkReset();
   currentCenter = {name: name, cat: (d.topic || cat)};
   var centerCat = d.topic || cat;
   currentCenter.cat = centerCat;
@@ -686,6 +718,111 @@ document.getElementById("dlBtn").addEventListener("click", function(){
 
 /* auto-run demo default, like the demo page */
 runChain("王小明", "牙醫診所");
+})();
+</script>
+<script>
+/* LK888 手繪圖：排隊出圖＋作品牆＋講師開關（2026-12-02 軍師加；後端 event-signup/chain_image_api.py） */
+(function(){
+"use strict";
+var API = "https://event.bymyway.com/api/chain";
+var btn = document.getElementById("lkBtn"), note = document.getElementById("lkNote"), out = document.getElementById("lkOut");
+var gal = document.getElementById("gallery"), grid = document.getElementById("galGrid");
+var gateOpen = false, polling = null;
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+var device = localStorage.getItem("chainDevice");
+if(!device){ device = "d" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("chainDevice", device); }
+var params = new URLSearchParams(location.search);
+if(params.get("host")){ localStorage.setItem("chainHost", params.get("host")); history.replaceState(null, "", location.pathname); }
+var hostKey = localStorage.getItem("chainHost");
+
+function jobKey(){ var l = window.__chainLast; return l ? ("chainJob:" + l.name + "|" + l.cat) : null; }
+function setBtn(){
+  var busy = !!polling;
+  btn.disabled = !gateOpen || busy || !window.__chainLast;
+  if(busy) return;
+  note.textContent = gateOpen ? "講師開放中：按一下，用 AI 畫一張專屬你的手繪夥伴圖（約 1～2 分鐘）" : "手繪圖只在講師開放的課程時段提供";
+}
+window.__lkReset = function(){
+  if(polling){ clearTimeout(polling); polling = null; }
+  out.innerHTML = "";
+  var k = jobKey(), id = k && localStorage.getItem(k);
+  if(id) poll(id); else setBtn();
+};
+function show(d){
+  if(d.status === "queued"){
+    note.innerHTML = '<span class="lk-wait">排隊中，你是第 <b>' + d.position + '</b> 位，大約 ' + Math.max(1, Math.round(d.eta_sec/60)) + ' 分鐘</span>';
+  } else if(d.status === "running"){
+    note.innerHTML = '<span class="lk-wait">🎨 正在畫你的圖，大約 <b>' + Math.max(1, Math.round(d.eta_sec/60)) + '</b> 分鐘…可以先滑去看別的</span>';
+  } else if(d.status === "done"){
+    note.textContent = "畫好了！長按圖片可以存到手機，也已經放進下方作品牆。";
+    out.innerHTML = '<a href="' + esc(d.url) + '" target="_blank" rel="noopener"><img class="lk-img" src="' + esc(d.url) + '" alt="' + esc(d.name + "的手繪夥伴圖") + '"></a>';
+    loadGallery();
+  } else {
+    note.textContent = d.error || "這張沒畫成功，請再按一次";
+    var k = jobKey(); if(k) localStorage.removeItem(k);
+  }
+}
+function poll(id){
+  polling = 1; btn.disabled = true;
+  fetch(API + "/image/" + id).then(function(r){ return r.json(); }).then(function(d){
+    if(!d.ok){ var k = jobKey(); if(k) localStorage.removeItem(k); polling = null; setBtn(); return; }
+    show(d);
+    if(d.status === "queued" || d.status === "running") polling = setTimeout(function(){ poll(id); }, 5000);
+    else { polling = null; btn.disabled = true; if(d.status === "failed") setBtn(); }
+  }).catch(function(){ polling = setTimeout(function(){ poll(id); }, 8000); });
+}
+btn.addEventListener("click", function(){
+  var l = window.__chainLast; if(!l) return;
+  btn.disabled = true; note.textContent = "送出中…";
+  fetch(API + "/image", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({name:l.name, q:l.cat, device:device})})
+  .then(function(r){ return r.json(); }).then(function(d){
+    if(!d.ok){ note.textContent = d.error || "送不出去，請再按一次"; if(d.closed){ gateOpen = false; } setTimeout(setBtn, 4000); return; }
+    localStorage.setItem(jobKey(), d.id); show(d);
+    if(d.status === "queued" || d.status === "running") poll(d.id);
+  }).catch(function(){ note.textContent = "網路不穩，請再按一次"; btn.disabled = false; });
+});
+function loadGallery(){
+  fetch(API + "/gallery").then(function(r){ return r.json(); }).then(function(d){
+    var items = (d && d.items) || [];
+    gal.classList.toggle("show", items.length > 0);
+    grid.innerHTML = items.map(function(it){
+      return '<a href="' + esc(it.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(it.url) + '" alt="' + esc(it.name + "｜" + it.topic) + '"><div>' + esc(it.name) + '｜' + esc(it.topic) + '</div></a>';
+    }).join("");
+  }).catch(function(){});
+}
+
+/* 講師面板（網址帶 ?host=金鑰 開過一次，這支手機就會記住） */
+var hp = null;
+if(hostKey){
+  hp = document.createElement("div"); hp.className = "host-panel";
+  hp.innerHTML = '<h4>講師專用｜LK888 手繪圖開關</h4><div class="hp-state" id="hpState">讀取中…</div><div id="hpQ"></div>'
+    + '<button class="hp-open" data-h="3">開放 3 小時</button><button class="hp-close">關閉</button>';
+  document.body.appendChild(hp);
+  hp.querySelector(".hp-open").addEventListener("click", function(){ setGate("open"); });
+  hp.querySelector(".hp-close").addEventListener("click", function(){ setGate("close"); });
+}
+function setGate(action){
+  fetch(API + "/gate", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({hk:hostKey, action:action, hours:3})})
+  .then(function(r){ return r.json(); }).then(function(d){
+    if(!d.ok){ document.getElementById("hpState").textContent = "金鑰不對，開關失敗"; return; }
+    applyGate(d);
+  });
+}
+function applyGate(d){
+  gateOpen = !!d.open; setBtn();
+  if(hp){
+    var m = Math.round((d.remaining_sec||0)/60);
+    document.getElementById("hpState").textContent = gateOpen ? ("開放中，還剩 " + Math.floor(m/60) + " 小時 " + (m%60) + " 分") : "目前關閉";
+    document.getElementById("hpQ").textContent = "正在畫 " + d.running + " 張、排隊 " + d.queued + " 張（同時畫 " + d.workers + " 張）";
+  }
+}
+function refreshGate(){
+  fetch(API + "/gate").then(function(r){ return r.json(); }).then(applyGate).catch(function(){});
+}
+refreshGate(); loadGallery();
+setInterval(function(){ refreshGate(); if(gateOpen) loadGallery(); }, 20000);
 })();
 </script>
 </body>
