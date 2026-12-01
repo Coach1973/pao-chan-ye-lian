@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>跑產業鏈｜業務人脈圈夥伴圖</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff8f0; --bg2:#fdf1e3; --card:#ffffff; --ink:#2b2118; --muted:#6f5f52;
+  --red:#c0392b; --red-d:#9e2b20; --red-soft:#fdecea;
+  --green:#2e7d4f; --green-d:#1f5c38; --gold:#b7791f; --gold-bg:#fff7e0;
+  --brown:#8a5a2b; --line:#eadfce; --shadow:0 10px 30px rgba(90,50,20,.10);
+  color-scheme: light;
+}
+*{box-sizing:border-box; word-break:keep-all;}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:linear-gradient(180deg,#fff3e2 0%,var(--bg) 340px);color:var(--ink);line-height:1.65;-webkit-text-size-adjust:100%}
+button,input{font:inherit}
+button,[role="button"]{min-height:44px}
+.wrap{max-width:1020px;margin:0 auto;padding:0 16px 56px}
+
+/* hero */
+.hero{padding:30px 4px 8px;text-align:center}
+.hero-badge{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:14px;letter-spacing:.06em;padding:6px 16px;border-radius:999px}
+.hero h1{font-size:clamp(38px,9vw,64px);font-weight:900;line-height:1.12;margin:14px 0 10px;letter-spacing:.01em}
+.hero h1 .accent{color:var(--red)}
+.hero p.lead{font-size:clamp(16px,4.4vw,20px);color:#4c3d31;margin:0 auto;max-width:640px;font-weight:500}
+.hero p.lead b{color:var(--red-d)}
+
+/* logic cards */
+.logic{display:grid;grid-template-columns:1fr;gap:12px;margin:22px 0 4px;text-align:left}
+@media(min-width:720px){.logic{grid-template-columns:1fr 1fr}}
+.logic-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;box-shadow:var(--shadow)}
+.logic-card h2{font-size:19px;margin:0 0 6px;font-weight:900;display:flex;align-items:center;gap:10px}
+.num-badge{flex:none;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:17px;font-weight:900}
+.nb1{background:var(--green)} .nb2{background:var(--brown)}
+.logic-card p{margin:0;font-size:15px;color:#4c3d31}
+.logic-card p b{color:var(--ink)}
+
+/* form */
+.form-card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:22px 18px 20px;margin-top:20px}
+.form-card h2{margin:0 0 4px;font-size:22px;font-weight:900}
+.form-card .hint{margin:0 0 16px;color:var(--muted);font-size:14px}
+.fields{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:640px){.fields{grid-template-columns:1fr 1.4fr auto;align-items:end}}
+.field label{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
+.field input{width:100%;height:52px;border:2px solid #e3d5bf;border-radius:14px;padding:0 14px;font-size:17px;background:#fffdf9;color:var(--ink);outline:none}
+.field input:focus{border-color:var(--red)}
+.ac-wrap{position:relative}
+.ac-list{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px rgba(90,50,20,.18);max-height:264px;overflow:auto;z-index:30;display:none}
+.ac-list.open{display:block}
+.ac-item{padding:11px 14px;cursor:pointer;font-size:16px;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px}
+.ac-item:hover,.ac-item.active{background:var(--red-soft)}
+.ac-item .grp{font-size:12px;color:var(--muted);flex:none}
+.ac-count{font-size:13px;color:var(--muted);margin-top:6px}
+.run-btn{background:var(--red);color:#fff;border:none;border-radius:14px;height:52px;padding:0 26px;font-size:18px;font-weight:900;cursor:pointer;white-space:nowrap;width:100%}
+@media(min-width:640px){.run-btn{width:auto}}
+.run-btn:hover{background:var(--red-d)}
+.run-btn:disabled{opacity:.55;cursor:wait}
+.quick-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.quick-row span{font-size:14px;color:var(--muted);font-weight:700}
+.chip{border:1.5px solid #e3d5bf;background:#fffdf9;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;cursor:pointer;color:var(--ink)}
+.chip:hover{border-color:var(--red);color:var(--red-d)}
+
+/* status: full-screen waiting overlay, appears the instant a run starts */
+.status{display:none;position:fixed;inset:0;z-index:200;background:rgba(43,33,24,.58);padding:20px;align-items:center;justify-content:center}
+.status.show{display:flex}
+.status-card{background:var(--card);border-radius:26px;box-shadow:0 24px 60px rgba(0,0,0,.28);padding:38px 26px 32px;text-align:center;max-width:440px;width:100%}
+.spinner{width:64px;height:64px;margin:0 auto 16px;border-radius:50%;border:7px solid #f3e2cf;border-top-color:var(--red);animation:spin 0.9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.status h3{margin:0 0 8px;font-size:clamp(24px,6.4vw,30px);font-weight:900;line-height:1.3}
+.status p{margin:0;color:var(--muted);font-size:15px}
+.status .elapsed-label{margin-top:18px;font-size:14px;font-weight:700;color:var(--muted)}
+.status .elapsed{font-weight:900;color:var(--red-d);font-size:46px;line-height:1.15}
+.status .elapsed small{font-size:19px;font-weight:900}
+.progress{height:10px;background:#f3e2cf;border-radius:99px;overflow:hidden;margin:16px auto 2px;max-width:320px}
+.progress i{display:block;height:100%;width:0;background:var(--red);border-radius:99px;animation:fillbar 90s linear forwards}
+@keyframes fillbar{to{width:92%}}
+@media(prefers-reduced-motion:reduce){.spinner{animation-duration:2.4s}.progress i{animation:none;width:40%} html{scroll-behavior:auto}}
+
+.error-box{display:none;position:fixed;inset:0;z-index:210;background:rgba(43,33,24,.58);padding:20px;align-items:center;justify-content:center}
+.error-box.show{display:flex}
+.error-card{background:#fff;border:2px solid #f0b8b0;border-radius:26px;box-shadow:0 24px 60px rgba(0,0,0,.28);padding:32px 24px 28px;text-align:center;max-width:440px;width:100%}
+.error-box h3{margin:0 0 8px;font-size:24px;color:var(--red-d);font-weight:900}
+.error-box p{margin:0 0 18px;color:#5a4636;font-size:16px}
+.retry-btn{background:var(--red);color:#fff;border:none;border-radius:12px;padding:12px 30px;font-size:17px;font-weight:900;cursor:pointer}
+
+/* result */
+.result{display:none;margin-top:24px}
+.result.show{display:block}
+.result-head{text-align:center;padding:6px 4px 0}
+.result-head h2{font-size:clamp(26px,6.4vw,38px);font-weight:900;margin:0 0 8px;line-height:1.25}
+.market-line{font-size:clamp(15px,4vw,18px);color:#4c3d31;margin:0}
+.market-line b{color:var(--red-d)}
+.cached-tag{display:inline-block;background:#eaf5ee;color:var(--green-d);font-size:13px;font-weight:700;border-radius:999px;padding:3px 12px;margin-left:8px;vertical-align:middle}
+.stats{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:18px 0 6px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 18px;text-align:center;min-width:104px;box-shadow:var(--shadow)}
+.stat .n{font-size:30px;font-weight:900;line-height:1.1}
+.stat .t{font-size:13px;color:var(--muted);font-weight:700}
+.stat.s1 .n{color:var(--green)} .stat.s2 .n{color:var(--brown)} .stat.s3 .n{color:var(--gold)}
+
+.suggest-box{display:none;background:var(--gold-bg);border:1.5px solid #ecd28a;border-radius:18px;padding:16px 18px;margin:16px 0 4px;text-align:center}
+.suggest-box.show{display:block}
+.suggest-box p{margin:0 0 10px;font-weight:700;font-size:16px}
+.suggest-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.suggest-btn{background:#fff;border:2px solid var(--gold);color:#7a5410;border-radius:999px;padding:8px 18px;font-size:15px;font-weight:900;cursor:pointer}
+
+.chart-card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:14px 10px 10px;margin-top:16px}
+.scroll-tip{display:none;text-align:center;color:var(--muted);font-size:14px;font-weight:700;padding:2px 0 6px}
+@media(max-width:639px){.scroll-tip{display:block}}
+.chart-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.chart-inner{width:900px;max-width:none;margin:0 auto}
+@media(min-width:940px){.chart-inner{width:100%;max-width:900px}}
+.chart-inner svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;padding:10px 8px 6px;font-size:14px;color:#4c3d31;font-weight:500}
+.legend .dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+.lg-bni{background:var(--green)}
+.lg-ai{background:#fff;border:2px dashed var(--gold)}
+.lg-peer{background:var(--brown)}
+.lg-center{background:var(--red)}
+.chart-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:10px 6px 8px}
+.dl-btn{background:var(--green);color:#fff;border:none;border-radius:12px;padding:10px 22px;font-size:16px;font-weight:900;cursor:pointer}
+.dl-btn:hover{background:var(--green-d)}
+.ghost-btn{background:#fff;border:2px solid #e3d5bf;color:var(--ink);border-radius:12px;padding:10px 20px;font-size:15px;font-weight:700;cursor:pointer}
+
+.detail-panel{display:none;margin-top:14px;background:#fffdf6;border:2px solid #ecd28a;border-radius:18px;padding:16px 18px}
+.detail-panel.show{display:block}
+.detail-panel .dp-name{font-size:19px;font-weight:900;margin:0 0 2px}
+.detail-panel .dp-tag{font-size:13px;font-weight:700;color:var(--gold)}
+.detail-panel .dp-tag.bni{color:var(--green-d)}
+.detail-panel p.dp-why{margin:6px 0 0;font-size:16px;color:#4c3d31}
+.detail-panel .dp-close{float:right;background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted);min-height:36px;min-width:36px;line-height:1}
+
+.lists{display:grid;grid-template-columns:1fr;gap:14px;margin-top:18px}
+@media(min-width:760px){.lists{grid-template-columns:1fr 1fr}}
+.list-card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:20px 18px}
+.list-card h3{margin:0 0 4px;font-size:20px;font-weight:900}
+.list-card h3 .cnt{color:var(--red)}
+.list-card .sub{margin:0 0 12px;font-size:14px;color:var(--muted)}
+.partner{padding:11px 10px;border-radius:12px;cursor:pointer;border:1px solid transparent}
+.partner:hover{background:#fff8ee}
+.partner.selected{background:var(--red-soft);border-color:#f3c1ba}
+.partner .p-name{font-weight:900;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.partner .p-why{font-size:14px;color:var(--muted);margin-top:2px}
+.ai-tag{background:var(--gold-bg);color:#7a5410;border:1px dashed var(--gold);font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px}
+.bni-tag{background:#eaf5ee;color:var(--green-d);font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}
+.empty-note{color:var(--muted);font-size:15px;padding:8px 2px}
+
+.howto{margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+.howto h3{margin:0 0 8px;font-size:19px;font-weight:900}
+.howto p{margin:0 0 8px;font-size:15px;color:#4c3d31}
+.howto p:last-child{margin-bottom:0}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
+.node{cursor:pointer}
+.node text{pointer-events:none}
+.node:focus{outline:none}
+.node:focus circle:first-child{stroke:#2b2118;stroke-width:3}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <span class="hero-badge">BNI 業務人脈圈</span>
+    <h1>跑<span class="accent">產業鏈</span></h1>
+    <p class="lead">輸入你的專業，立刻找出<b>服務同一群客人</b>的夥伴，還有<b>同業分工</b>的專科——專業不同，市場相同，一起做更大的生意。</p>
+  </header>
+
+  <section class="logic" aria-label="產業鏈邏輯">
+    <div class="logic-card">
+      <h2><span class="num-badge nb1">1</span>業務人脈圈</h2>
+      <p>不同的專業類別，服務<b>同一個市場</b>。例如母嬰市場：婦產科醫師、兒童攝影、月子餐、產後瑜伽、婦幼用品店——專業不同，服務的都是懷孕媽媽和 6 歲以下幼兒的家庭。</p>
+    </div>
+    <div class="logic-card">
+      <h2><span class="num-badge nb2">2</span>同業也能合作</h2>
+      <p>美國有個分會同時有 <b>16 位律師</b>：分勞方、資方、大案、小案、勞基法、民事、刑事、離婚、商業官司、商標專利。分工越清楚，越能一起接更大的生意。</p>
+    </div>
+  </section>
+
+  <section class="form-card" aria-label="輸入區">
+    <h2>輸入你的專業，開始跑</h2>
+    <p class="hint">百業百工，任何行業、任何專業都能跑——牙籤、吸管、塑膠旋轉鈕蓋都是專業。打幾個字會帶出 905 項 BNI 類別當參考，不在清單裡的專業，直接輸入你的說法照樣能跑。</p>
+    <form id="runForm" autocomplete="off">
+      <div class="fields">
+        <div class="field">
+          <label for="nameInput">姓名</label>
+          <input id="nameInput" type="text" value="王小明" maxlength="20" placeholder="例如：王小明">
+        </div>
+        <div class="field ac-wrap">
+          <label for="catInput">專業類別</label>
+          <input id="catInput" type="text" value="牙醫診所" maxlength="40" placeholder="例如：牙醫診所、律師、室內設計" aria-autocomplete="list" aria-expanded="false">
+          <div class="ac-list" id="acList" role="listbox"></div>
+          <div class="ac-count" id="acCount">類別清單載入中…</div>
+        </div>
+        <button class="run-btn" id="runBtn" type="submit">跑產業鏈</button>
+      </div>
+    </form>
+    <div class="quick-row">
+      <span>試試看：</span>
+      <button class="chip" type="button" data-q="律師">律師</button>
+      <button class="chip" type="button" data-q="室內設計">室內設計</button>
+      <button class="chip" type="button" data-q="保險經紀人">保險經紀人</button>
+      <button class="chip" type="button" data-q="婦產科醫師">婦產科醫師</button>
+      <button class="chip" type="button" data-q="網路行銷">網路行銷</button>
+    </div>
+  </section>
+
+  <section class="status" id="statusBox" aria-live="polite">
+    <div class="status-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <h3>正在跑產業圖當中，請稍候</h3>
+      <p>第一次跑這個類別大約要 30～90 秒，正在幫你找服務同一群客人的夥伴，跑過的類別會直接秒回。</p>
+      <div class="elapsed-label">已經等了</div>
+      <div class="elapsed" id="elapsed">0<small> 秒</small></div>
+      <div class="progress" aria-hidden="true"><i></i></div>
+    </div>
+  </section>
+
+  <section class="error-box" id="errorBox" role="alert">
+    <div class="error-card">
+      <h3 id="errorTitle">跑不動了</h3>
+      <p id="errorText">發生錯誤，請再試一次。</p>
+      <button class="retry-btn" id="retryBtn" type="button">再試一次</button>
+    </div>
+  </section>
+
+  <section class="result" id="resultBox">
+    <div class="result-head">
+      <h2 id="resultTitle">夥伴圖</h2>
+      <p class="market-line" id="marketLine"></p>
+    </div>
+
+    <div class="stats" id="statsRow"></div>
+
+    <div class="suggest-box" id="suggestBox">
+      <p>相近的 BNI 類別，也可以跑跑看：</p>
+      <div class="suggest-btns" id="suggestBtns"></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="scroll-tip">← 圖可以左右滑動 →</div>
+      <div class="chart-scroll" id="chartScroll">
+        <div class="chart-inner" id="chartInner"></div>
+      </div>
+      <div class="legend">
+        <span><span class="dot lg-center"></span>中心：你</span>
+        <span><span class="dot lg-bni"></span>BNI 真實類別（實心）</span>
+        <span><span class="dot lg-ai"></span>AI 推理（虛線）</span>
+        <span><span class="dot lg-peer"></span>最內圈：同業分工</span>
+      </div>
+      <div class="chart-actions">
+        <button class="dl-btn" id="dlBtn" type="button">下載成圖片（丟 LINE）</button>
+        <button class="ghost-btn" id="topBtn" type="button">換一個專業再跑</button>
+      </div>
+      <p style="text-align:center;margin:2px 8px 6px;font-size:14px;color:var(--muted)">點圖上的圓圈，就能看它為什麼是你的夥伴。</p>
+    </div>
+
+    <div class="detail-panel" id="detailPanel" aria-live="polite">
+      <button class="dp-close" id="dpClose" type="button" aria-label="關閉">×</button>
+      <p class="dp-name" id="dpName"></p>
+      <span class="dp-tag" id="dpTag"></span>
+      <p class="dp-why" id="dpWhy"></p>
+    </div>
+
+    <div class="lists">
+      <div class="list-card">
+        <h3>業務人脈圈 <span class="cnt" id="sphereCnt"></span></h3>
+        <p class="sub">服務同一群客人、專業不同的夥伴。點任一筆也能在圖上找到它。</p>
+        <div id="sphereList"></div>
+      </div>
+      <div class="list-card">
+        <h3>同業分工 <span class="cnt" id="peersCnt"></span></h3>
+        <p class="sub">同一行裡分工不同的專科，分工合作、生意更大。</p>
+        <div id="peersList"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="howto">
+    <h3>這張圖怎麼用？</h3>
+    <p><b>找夥伴：</b>外圈是和你服務同一群客人的行業——他們的客人，就是你的客人。主動去認識、互相引薦，成交機會自然變多。</p>
+    <p><b>找同業：</b>內圈是和你同行但分工不同的專科。你接不了的案子轉給他，他接不了的轉給你，不搶生意、一起把餅做大。</p>
+    <p><b>標示說明：</b>實心是 BNI 詞庫裡的專業類別；虛線標「AI 推理」的是系統依市場邏輯推論的夥伴（例如月子、早教、親子目前不在 BNI 詞庫裡）。專業本來就分得很細，詞庫沒收錄不代表不存在——任何專業都跑得出來。</p>
+  </section>
+
+  <footer>本網頁由 Muse AI 製作</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var API = "https://event.bymyway.com/api/chain";
+var nameInput = document.getElementById("nameInput");
+var catInput = document.getElementById("catInput");
+var acList = document.getElementById("acList");
+var acCount = document.getElementById("acCount");
+var runBtn = document.getElementById("runBtn");
+var statusBox = document.getElementById("statusBox");
+var elapsedEl = document.getElementById("elapsed");
+var errorBox = document.getElementById("errorBox");
+var errorTitle = document.getElementById("errorTitle");
+var errorText = document.getElementById("errorText");
+var resultBox = document.getElementById("resultBox");
+var chartInner = document.getElementById("chartInner");
+var detailPanel = document.getElementById("detailPanel");
+
+var allCats = []; // {name, group}
+var lastQuery = null;
+var lastData = null;
+var timer = null, startedAt = 0;
+var selectedKey = null;
+
+/* ---------- categories / autocomplete ---------- */
+fetch(API + "/categories").then(function(r){ return r.json(); }).then(function(d){
+  if(!d || !d.groups) throw new Error("bad");
+  Object.keys(d.groups).forEach(function(g){
+    (d.groups[g]||[]).forEach(function(n){ allCats.push({name:n, group:g}); });
+  });
+  acCount.textContent = "共 " + (d.count || allCats.length) + " 項 BNI 類別可參考，輸入關鍵字即可帶出；不在清單裡的專業也照樣能跑";
+}).catch(function(){
+  acCount.textContent = "類別清單暫時載入失敗，仍可直接輸入專業類別來跑。";
+});
+
+var acActive = -1;
+function renderAC(){
+  var q = catInput.value.trim();
+  if(!q || !allCats.length){ acList.classList.remove("open"); catInput.setAttribute("aria-expanded","false"); return; }
+  var hits = [];
+  for(var i=0;i<allCats.length && hits.length<12;i++){
+    if(allCats[i].name.indexOf(q) !== -1) hits.push(allCats[i]);
+  }
+  if(!hits.length){ acList.classList.remove("open"); return; }
+  acList.innerHTML = "";
+  hits.forEach(function(h, idx){
+    var div = document.createElement("div");
+    div.className = "ac-item" + (idx===acActive ? " active" : "");
+    div.setAttribute("role","option");
+    var s1 = document.createElement("span"); s1.textContent = h.name;
+    var s2 = document.createElement("span"); s2.className = "grp"; s2.textContent = h.group;
+    div.appendChild(s1); div.appendChild(s2);
+    div.addEventListener("mousedown", function(e){ e.preventDefault(); catInput.value = h.name; acList.classList.remove("open"); catInput.focus(); });
+    acList.appendChild(div);
+  });
+  acList.classList.add("open");
+  catInput.setAttribute("aria-expanded","true");
+}
+catInput.addEventListener("input", function(){ acActive = -1; renderAC(); });
+catInput.addEventListener("focus", renderAC);
+catInput.addEventListener("blur", function(){ setTimeout(function(){ acList.classList.remove("open"); }, 150); });
+catInput.addEventListener("keydown", function(e){
+  var items = acList.querySelectorAll(".ac-item");
+  if(e.key === "ArrowDown" || e.key === "ArrowUp"){
+    e.preventDefault();
+    if(!items.length) return;
+    acActive = e.key === "ArrowDown" ? Math.min(acActive+1, items.length-1) : Math.max(acActive-1, 0);
+    renderAC();
+  } else if(e.key === "Enter" && acActive >= 0 && items[acActive]){
+    e.preventDefault();
+    items[acActive].dispatchEvent(new Event("mousedown"));
+  } else if(e.key === "Escape"){
+    acList.classList.remove("open");
+  }
+});
+
+/* ---------- helpers ---------- */
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function startTimer(){
+  startedAt = Date.now();
+  elapsedEl.innerHTML = "0<small> 秒</small>";
+  timer = setInterval(function(){
+    var s = Math.floor((Date.now()-startedAt)/1000);
+    elapsedEl.innerHTML = s + "<small> 秒</small>";
+  }, 250);
+}
+function stopTimer(){ if(timer){ clearInterval(timer); timer = null; } }
+function lockScroll(on){ document.body.style.overflow = on ? "hidden" : ""; }
+function showError(title, msg){
+  stopTimer();
+  statusBox.classList.remove("show");
+  lockScroll(false);
+  runBtn.disabled = false;
+  runBtn.textContent = "跑產業鏈";
+  errorTitle.textContent = title;
+  errorText.textContent = msg;
+  errorBox.classList.add("show");
+}
+
+/* ---------- run ---------- */
+function runChain(name, cat){
+  name = (name||"").trim();
+  cat = (cat||"").trim();
+  if(!cat){ showError("還差一步", "請先輸入你的專業類別，再按「跑產業鏈」。"); catInput.focus(); return; }
+  if(!name) name = "我";
+  lastQuery = {name:name, cat:cat};
+  errorBox.classList.remove("show");
+  resultBox.classList.remove("show");
+  detailPanel.classList.remove("show");
+  selectedKey = null;
+  /* waiting overlay goes up immediately, before the request is even sent */
+  statusBox.classList.add("show");
+  lockScroll(true);
+  runBtn.disabled = true;
+  runBtn.textContent = "正在跑…";
+  startTimer();
+
+  var url = API + "?q=" + encodeURIComponent(cat) + "&name=" + encodeURIComponent(name);
+  fetch(url).then(function(res){
+    if(res.status === 429){
+      throw {rate:true};
+    }
+    return res.json().then(function(d){ return {status:res.status, data:d}; });
+  }).then(function(out){
+    var d = out.data;
+    if(!d || d.ok === false){
+      showError("這個類別跑不出來", (d && d.error) ? d.error : "後端回傳錯誤，請換個說法或再試一次。");
+      return;
+    }
+    stopTimer();
+    statusBox.classList.remove("show");
+    lockScroll(false);
+    runBtn.disabled = false;
+    runBtn.textContent = "跑產業鏈";
+    lastData = d;
+    renderResult(d, name, cat);
+  }).catch(function(err){
+    runBtn.textContent = "跑產業鏈";
+    if(err && err.rate){
+      showError("查太多次了", "查太多次，請一小時後再試。");
+    } else {
+      showError("連線出了問題", "連不上產業鏈服務，可能是網路不穩。請確認網路後，點「再試一次」。");
+    }
+  });
+}
+
+document.getElementById("runForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  acList.classList.remove("open");
+  runChain(nameInput.value, catInput.value);
+});
+document.getElementById("retryBtn").addEventListener("click", function(){
+  if(lastQuery) runChain(lastQuery.name, lastQuery.cat);
+  else runChain(nameInput.value, catInput.value);
+});
+document.querySelectorAll(".chip").forEach(function(ch){
+  ch.addEventListener("click", function(){
+    catInput.value = ch.getAttribute("data-q");
+    runChain(nameInput.value, catInput.value);
+  });
+});
+document.getElementById("topBtn").addEventListener("click", function(){
+  window.scrollTo({top:0, behavior:"smooth"});
+  setTimeout(function(){ catInput.focus(); catInput.select(); }, 350);
+});
+
+/* ---------- render ---------- */
+function splitName(name, per){
+  var out = [], s = String(name);
+  // split on / or ・ first for readability
+  var parts = s.split(/[\/・]/);
+  if(parts.length > 1){
+    parts.forEach(function(p){ for(var i=0;i<p.length;i+=per) out.push(p.slice(i,i+per)); });
+    return out.slice(0,3);
+  }
+  for(var i=0;i<s.length;i+=per) out.push(s.slice(i,i+per));
+  return out.slice(0,3);
+}
+
+function nodePos(cx, cy, r, i, n, phase){
+  var a = phase + (Math.PI*2*i)/n - Math.PI/2;
+  return {x: cx + r*Math.cos(a), y: cy + r*Math.sin(a)};
+}
+
+function buildSVG(d, centerName, centerCat){
+  var S = 900, C = 450;
+  var sphere = d.sphere || [], peers = d.peers || [];
+  var outer = sphere.slice(0, 12), second = sphere.slice(12);
+  var svg = [];
+  svg.push('<svg viewBox="0 0 900 900" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="產業鏈夥伴圖" font-family="\'Noto Sans TC\',sans-serif">');
+  svg.push('<rect x="0" y="0" width="900" height="900" fill="#fffaf2"/>');
+  // guide rings
+  svg.push('<circle cx="450" cy="450" r="382" fill="none" stroke="#f0dfc6" stroke-width="1.5" stroke-dasharray="5 7"/>');
+  svg.push('<circle cx="450" cy="450" r="272" fill="none" stroke="#f0dfc6" stroke-width="1.5" stroke-dasharray="5 7"/>');
+  if(peers.length) svg.push('<circle cx="450" cy="450" r="168" fill="none" stroke="#ecd9bd" stroke-width="1.5" stroke-dasharray="5 7"/>');
+  // ring captions
+  svg.push('<text x="450" y="52" text-anchor="middle" font-size="15" font-weight="700" fill="#a08a72">業務人脈圈</text>');
+  if(peers.length) svg.push('<text x="450" y="268" text-anchor="middle" font-size="13" font-weight="700" fill="#b08c5a">同業分工</text>');
+
+  var lines = "", nodes = "";
+  function addNode(item, pos, r, kind, idx){
+    var key = kind + "-" + idx;
+    var isSel = selectedKey === key;
+    lines += '<line x1="450" y1="450" x2="' + pos.x.toFixed(1) + '" y2="' + pos.y.toFixed(1) + '" stroke="' + (kind==="peer" ? "#d9b98c" : "#cfe3d4") + '" stroke-width="1.5"/>';
+    var fill, stroke, dash, txtFill;
+    if(kind === "peer"){ fill = "#8a5a2b"; stroke = "#6f4520"; dash = ""; txtFill = "#ffffff"; }
+    else if(item.bni){ fill = "#2e7d4f"; stroke = "#1f5c38"; dash = ""; txtFill = "#ffffff"; }
+    else { fill = "#ffffff"; stroke = "#b7791f"; dash = ' stroke-dasharray="6 4"'; txtFill = "#7a5410"; }
+    var per = r >= 50 ? 5 : 4;
+    var ls = splitName(item.name, per);
+    var fs = ls.some(function(l){ return l.length >= 5; }) ? 14 : 15;
+    if(item.name.length <= 4) fs = 16;
+    var startY = pos.y - ((ls.length-1) * (fs+2)) / 2 + fs*0.36;
+    var tspans = ls.map(function(l, li){
+      return '<tspan x="' + pos.x.toFixed(1) + '" y="' + (startY + li*(fs+2)).toFixed(1) + '">' + esc(l) + '</tspan>';
+    }).join("");
+    nodes += '<g class="node" tabindex="0" role="button" data-kind="' + kind + '" data-idx="' + idx + '" aria-label="' + esc(item.name) + '">'
+      + '<circle cx="' + pos.x.toFixed(1) + '" cy="' + pos.y.toFixed(1) + '" r="' + r + '" fill="' + fill + '" stroke="' + (isSel ? "#c0392b" : stroke) + '" stroke-width="' + (isSel ? 4 : 2.2) + '"' + dash + '/>'
+      + '<text text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="' + txtFill + '">' + tspans + '</text>'
+      + (!item.bni && kind !== "peer" ? '<text x="' + pos.x.toFixed(1) + '" y="' + (pos.y + r + 15).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#b7791f">AI 推理</text>' : '')
+      + '</g>';
+  }
+
+  outer.forEach(function(it, i){ addNode(it, nodePos(C, C, 382, i, Math.max(outer.length,1), 0), 54, "sphere", i); });
+  second.forEach(function(it, i){ addNode(it, nodePos(C, C, 272, i, Math.max(second.length,1), 0.35), 50, "sphere", 12 + i); });
+  peers.forEach(function(it, i){ addNode(it, nodePos(C, C, 168, i, Math.max(peers.length,1), 0.2), 44, "peer", i); });
+
+  svg.push(lines);
+  svg.push(nodes);
+  // center
+  var cLines = splitName(centerCat, 5);
+  var nameFs = centerName.length > 6 ? 24 : 28;
+  svg.push('<g><circle cx="450" cy="450" r="98" fill="#c0392b" stroke="#9e2b20" stroke-width="3"/>'
+    + '<circle cx="450" cy="450" r="88" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.5"/>'
+    + '<text x="450" y="' + (450 - 14 - ((cLines.length-1)*22)/2) + '" text-anchor="middle" font-size="' + nameFs + '" font-weight="900" fill="#ffffff">' + esc(centerName) + '</text>'
+    + cLines.map(function(l, li){ return '<text x="450" y="' + (450 + 22 + li*24 - ((cLines.length-1)*24)/2 + 6) + '" text-anchor="middle" font-size="19" font-weight="700" fill="#ffe9e5">' + esc(l) + '</text>'; }).join("")
+    + '</g>');
+  svg.push('</svg>');
+  return svg.join("");
+}
+
+function selectNode(kind, idx, scrollPanel){
+  var d = lastData; if(!d) return;
+  var item = kind === "peer" ? (d.peers||[])[idx] : (d.sphere||[])[idx];
+  if(!item) return;
+  selectedKey = kind + "-" + idx;
+  // re-render svg highlight + list highlight
+  chartInner.innerHTML = buildSVG(d, currentCenter.name, currentCenter.cat);
+  bindNodes();
+  document.querySelectorAll(".partner").forEach(function(el){
+    el.classList.toggle("selected", el.getAttribute("data-kind")===kind && +el.getAttribute("data-idx")===idx);
+  });
+  document.getElementById("dpName").textContent = item.name;
+  var tag = document.getElementById("dpTag");
+  if(kind === "peer"){ tag.textContent = "同業分工" + (item.bni ? "・BNI 真實類別" : "・AI 推理"); tag.className = "dp-tag" + (item.bni ? " bni" : ""); }
+  else { tag.textContent = item.bni ? "業務人脈圈・BNI 真實類別" : "業務人脈圈・AI 推理（不在 BNI 詞庫，依市場邏輯推論）"; tag.className = "dp-tag" + (item.bni ? " bni" : ""); }
+  document.getElementById("dpWhy").textContent = item.why ? ("為什麼是夥伴：" + item.why) : "";
+  detailPanel.classList.add("show");
+  if(scrollPanel) detailPanel.scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+function bindNodes(){
+  chartInner.querySelectorAll(".node").forEach(function(g){
+    var kind = g.getAttribute("data-kind"), idx = +g.getAttribute("data-idx");
+    g.addEventListener("click", function(){ selectNode(kind, idx, true); });
+    g.addEventListener("keydown", function(e){ if(e.key==="Enter" || e.key===" "){ e.preventDefault(); selectNode(kind, idx, true); } });
+  });
+}
+
+var currentCenter = {name:"", cat:""};
+
+function renderResult(d, name, cat){
+  currentCenter = {name: name, cat: (d.topic || cat)};
+  var centerCat = d.topic || cat;
+  currentCenter.cat = centerCat;
+  document.getElementById("resultTitle").textContent = d.title || (name + "｜" + cat + " 夥伴圖");
+  var market = d.market || d.audience || "";
+  var ml = document.getElementById("marketLine");
+  ml.innerHTML = market ? ("服務市場：<b>" + esc(market) + "</b>") : "";
+  if(d.cached){
+    var t = document.createElement("span"); t.className = "cached-tag"; t.textContent = "之前跑過，直接顯示";
+    ml.appendChild(t);
+  }
+  var c = d.counts || {};
+  var nSphere = (c.sphere != null ? c.sphere : (d.sphere||[]).length);
+  var nPeers = (c.peers != null ? c.peers : (d.peers||[]).length);
+  var nBni = (c.bni != null ? c.bni : 0);
+  var nAi = (c.ai != null ? c.ai : 0);
+  document.getElementById("statsRow").innerHTML =
+    '<div class="stat s1"><div class="n">' + nSphere + '</div><div class="t">業務人脈圈夥伴</div></div>'
+    + '<div class="stat s2"><div class="n">' + nPeers + '</div><div class="t">同業分工專科</div></div>'
+    + '<div class="stat"><div class="n">' + nBni + '</div><div class="t">BNI 真實類別</div></div>'
+    + '<div class="stat s3"><div class="n">' + nAi + '</div><div class="t">AI 推理夥伴</div></div>';
+
+  // suggestions
+  var sb = document.getElementById("suggestBox");
+  var sBtns = document.getElementById("suggestBtns");
+  sBtns.innerHTML = "";
+  if(d.in_taxonomy === false && d.suggestions && d.suggestions.length){
+    d.suggestions.forEach(function(s){
+      var label = typeof s === "string" ? s : (s.name || s.label || "");
+      if(!label) return;
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "suggest-btn"; b.textContent = label;
+      b.addEventListener("click", function(){ catInput.value = label; runChain(nameInput.value, label); });
+      sBtns.appendChild(b);
+    });
+    sb.classList.toggle("show", sBtns.children.length > 0);
+  } else sb.classList.remove("show");
+
+  chartInner.innerHTML = buildSVG(d, name, centerCat);
+  bindNodes();
+
+  document.getElementById("sphereCnt").textContent = "（" + nSphere + " 個）";
+  document.getElementById("peersCnt").textContent = "（" + nPeers + " 個）";
+  fillList("sphereList", d.sphere || [], "sphere");
+  fillList("peersList", d.peers || [], "peer");
+  resultBox.classList.add("show");
+  resultBox.scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+function fillList(elId, items, kind){
+  var el = document.getElementById(elId);
+  el.innerHTML = "";
+  if(!items.length){
+    var p = document.createElement("p"); p.className = "empty-note";
+    p.textContent = kind === "peer" ? "這個專業目前沒有拆出同業分工，先把外圈的業務人脈圈經營好。" : "這次沒有跑出夥伴，請換個類別再試。";
+    el.appendChild(p); return;
+  }
+  items.forEach(function(it, idx){
+    var div = document.createElement("div");
+    div.className = "partner"; div.setAttribute("data-kind", kind); div.setAttribute("data-idx", idx);
+    div.setAttribute("role","button"); div.setAttribute("tabindex","0");
+    var nameRow = document.createElement("div"); nameRow.className = "p-name";
+    var nm = document.createElement("span"); nm.textContent = it.name; nameRow.appendChild(nm);
+    var tag = document.createElement("span");
+    if(it.bni){ tag.className = "bni-tag"; tag.textContent = "BNI 類別"; }
+    else { tag.className = "ai-tag"; tag.textContent = "AI 推理"; }
+    nameRow.appendChild(tag);
+    div.appendChild(nameRow);
+    if(it.why){ var w = document.createElement("div"); w.className = "p-why"; w.textContent = it.why; div.appendChild(w); }
+    if(it.group){ var g = document.createElement("div"); g.className = "p-why"; g.textContent = "大類：" + it.group; div.appendChild(g); }
+    div.addEventListener("click", function(){ selectNode(kind, idx, false); document.getElementById("chartScroll").scrollIntoView({behavior:"smooth", block:"center"}); });
+    div.addEventListener("keydown", function(e){ if(e.key==="Enter"){ selectNode(kind, idx, true); } });
+    el.appendChild(div);
+  });
+}
+
+document.getElementById("dpClose").addEventListener("click", function(){
+  detailPanel.classList.remove("show");
+  selectedKey = null;
+  if(lastData) { chartInner.innerHTML = buildSVG(lastData, currentCenter.name, currentCenter.cat); bindNodes(); }
+  document.querySelectorAll(".partner.selected").forEach(function(el){ el.classList.remove("selected"); });
+});
+
+/* ---------- download PNG ---------- */
+document.getElementById("dlBtn").addEventListener("click", function(){
+  var svgEl = chartInner.querySelector("svg");
+  if(!svgEl) return;
+  var btn = this; btn.disabled = true; btn.textContent = "正在產生圖片…";
+  try{
+    var clone = svgEl.cloneNode(true);
+    clone.setAttribute("xmlns","http://www.w3.org/2000/svg");
+    clone.setAttribute("width","1800"); clone.setAttribute("height","1800");
+    var str = new XMLSerializer().serializeToString(clone);
+    var blob = new Blob([str], {type:"image/svg+xml;charset=utf-8"});
+    var url = URL.createObjectURL(blob);
+    var img = new Image();
+    img.onload = function(){
+      var canvas = document.createElement("canvas");
+      canvas.width = 1800; canvas.height = 1880;
+      var ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fffaf2"; ctx.fillRect(0,0,1800,1880);
+      ctx.drawImage(img, 0, 60, 1800, 1800);
+      ctx.fillStyle = "#2b2118"; ctx.font = "900 52px 'Noto Sans TC', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(document.getElementById("resultTitle").textContent, 900, 52 + 8);
+      URL.revokeObjectURL(url);
+      canvas.toBlob(function(png){
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(png);
+        a.download = "產業鏈夥伴圖.png";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+        btn.disabled = false; btn.textContent = "下載成圖片（丟 LINE）";
+      }, "image/png");
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); btn.disabled = false; btn.textContent = "下載成圖片（丟 LINE）"; showError("圖片產生失敗", "瀏覽器擋住了圖片產生，請改用截圖保存這張圖。"); };
+    img.src = url;
+  }catch(e){
+    btn.disabled = false; btn.textContent = "下載成圖片（丟 LINE）";
+    showError("圖片產生失敗", "瀏覽器擋住了圖片產生，請改用截圖保存這張圖。");
+  }
+});
+
+/* auto-run demo default, like the demo page */
+runChain("王小明", "牙醫診所");
+})();
+</script>
+</body>
+</html>
