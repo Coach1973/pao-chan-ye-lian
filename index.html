@@ -210,6 +210,10 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
           <label for="nameInput">姓名</label>
           <input id="nameInput" type="text" value="王小明" maxlength="20" placeholder="例如：王小明">
         </div>
+        <div class="field">
+          <label for="genderInput">手繪圖人物性別</label>
+          <select id="genderInput" style="width:100%;font:inherit;padding:.6em .7em;border-radius:10px;border:1px solid #cfc6b4;background:#fff"><option value="男">男生</option><option value="女">女生</option><option value="">不指定</option></select>
+        </div>
         <div class="field ac-wrap">
           <label for="catInput">專業類別</label>
           <input id="catInput" type="text" value="牙醫診所" maxlength="40" placeholder="例如：牙醫診所、律師、室內設計" aria-autocomplete="list" aria-expanded="false">
@@ -775,7 +779,7 @@ btn.addEventListener("click", function(){
   var l = window.__chainLast; if(!l) return;
   btn.disabled = true; note.textContent = "送出中…";
   fetch(API + "/image", {method:"POST", headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({name:l.name, q:l.cat, device:device})})
+    body: JSON.stringify({name:l.name, q:l.cat, device:device, gender:(document.getElementById("genderInput")||{}).value||""})})
   .then(function(r){ return r.json(); }).then(function(d){
     if(!d.ok){ note.textContent = d.error || "送不出去，請再按一次"; if(d.closed){ gateOpen = false; } setTimeout(setBtn, 4000); return; }
     localStorage.setItem(jobKey(), d.id); show(d);
