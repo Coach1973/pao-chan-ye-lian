@@ -174,6 +174,8 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
 .gallery{display:none;margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
 .gallery.show{display:block}
 .gallery h3{margin:0 0 4px;font-size:22px}
+.gal-day{margin:20px 0 0;font-size:20px;font-weight:900;border-left:6px solid var(--line);padding-left:10px}.gal-team{margin:12px 0 0;font-size:17px;font-weight:900;color:#8a5a2b}.gal-team small{font-weight:400;color:#777}
+.hp-team{width:100%;box-sizing:border-box;margin-top:8px;border:none;border-radius:10px;padding:10px 12px;font-size:16px}
 .gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
 .gal-grid a{display:block;text-decoration:none;color:var(--ink);font-size:15px;text-align:center}
 .gal-grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:var(--bg2)}
@@ -318,7 +320,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
   <section class="gallery" id="gallery" aria-label="大家的手繪夥伴圖">
     <h3>大家的手繪夥伴圖</h3>
     <p style="margin:0;color:var(--muted);font-size:15px">課堂上每位夥伴出的圖都在這裡，點圖可以看大圖、長按存到手機。</p>
-    <div class="gal-grid" id="galGrid"></div>
+    <div id="galGrid"></div>
   </section>
 
   <section class="howto">
@@ -823,8 +825,25 @@ function loadGallery(){
   fetch(API + "/gallery").then(function(r){ return r.json(); }).then(function(d){
     var items = (d && d.items) || [];
     gal.classList.toggle("show", items.length > 0);
-    grid.innerHTML = items.map(function(it){
-      return '<a href="' + esc(it.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(it.url) + '" alt="' + esc(it.name + "｜" + it.topic) + '"><div>' + esc(it.name) + '｜' + esc(it.topic) + '</div></a>';
+    /* 依日期（新→舊）再依團隊分組；沒填團隊的歸在「未標團隊」 */
+    var days = {}, order = [];
+    items.forEach(function(it){
+      var dk = it.date || "";
+      if(!days[dk]){ days[dk] = {teams:{}, torder:[]}; order.push(dk); }
+      var tk = it.team || "";
+      if(!days[dk].teams[tk]){ days[dk].teams[tk] = []; days[dk].torder.push(tk); }
+      days[dk].teams[tk].push(it);
+    });
+    order.sort().reverse();
+    grid.innerHTML = order.map(function(dk){
+      var dd = days[dk], p = dk.split("-");
+      var head = '<div class="gal-day">' + (p.length===3 ? (+p[1]) + ' 月 ' + (+p[2]) + ' 日' : esc(dk)) + '</div>';
+      return head + dd.torder.map(function(tk){
+        var list = dd.teams[tk];
+        return '<div class="gal-team">' + (tk ? esc(tk) : '未標團隊') + ' <small>' + list.length + ' 張</small></div><div class="gal-grid">' + list.map(function(it){
+          return '<a href="' + esc(it.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(it.url) + '" alt="' + esc(it.name + "｜" + it.topic) + '"><div>' + esc(it.name) + '｜' + esc(it.topic) + '</div></a>';
+        }).join("") + '</div>';
+      }).join("");
     }).join("");
   }).catch(function(){});
 }
@@ -834,10 +853,19 @@ var hp = null;
 if(hostKey){
   hp = document.createElement("div"); hp.className = "host-panel";
   hp.innerHTML = '<h4>講師專用｜LK888 手繪圖開關</h4><div class="hp-state" id="hpState">讀取中…</div><div id="hpQ"></div>'
+    + '<input class="hp-team" id="hpTeam" maxlength="20" placeholder="今天是哪個團隊？例：真誠分會">'
+    + '<button class="hp-team-save">儲存團隊名</button><div id="hpTeamNote" style="font-size:14px;opacity:.85;margin-top:4px"></div>'
     + '<button class="hp-open" data-h="3">開放 3 小時</button><button class="hp-close">關閉</button>';
   document.body.appendChild(hp);
   hp.querySelector(".hp-open").addEventListener("click", function(){ setGate("open"); });
   hp.querySelector(".hp-close").addEventListener("click", function(){ setGate("close"); });
+  hp.querySelector(".hp-team-save").addEventListener("click", function(){
+    var v = document.getElementById("hpTeam").value.trim();
+    fetch(API + "/gate", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({hk:hostKey, action:"team", team:v})})
+    .then(function(r){ return r.json(); }).then(function(d){
+      document.getElementById("hpTeamNote").textContent = d.ok ? ("已儲存，接下來出的圖都蓋上「" + (d.team||"（空白）") + "」") : "金鑰不對，儲存失敗";
+    });
+  });
 }
 function setGate(action){
   fetch(API + "/gate", {method:"POST", headers:{"Content-Type":"application/json"},
@@ -852,6 +880,7 @@ function applyGate(d){
   if(hp){
     var m = Math.round((d.remaining_sec||0)/60);
     document.getElementById("hpState").textContent = gateOpen ? ("開放中，還剩 " + Math.floor(m/60) + " 小時 " + (m%60) + " 分") : "目前關閉";
+    var ti = document.getElementById("hpTeam"); if(ti && document.activeElement !== ti && !ti.dataset.init){ ti.value = d.team || ""; ti.dataset.init = "1"; }
     document.getElementById("hpQ").textContent = "正在畫 " + d.running + " 張、排隊 " + d.queued + " 張（同時畫 " + d.workers + " 張）";
   }
 }
